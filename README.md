@@ -1,0 +1,153 @@
+# Micamera
+
+Turn an old Android phone into a locked-down camera for a kid or teenager. The phone boots straight into
+the camera and can't leave it: no browser, no app store, no settings, no notification shade. Inside the
+lock they get a dark, neon home screen, a photo and video gallery, a photo editor, and a SEND button that
+beams photos to another device over Wi-Fi with [LocalSend](https://localsend.org). A parent PIN unlocks it.
+
+**This repo is written to be set up by an AI coding agent** (Claude Code, Codex, Cursor, and the like)
+working with you. The agent drives the phone over USB with `adb`; you do the few steps that have to happen
+on the phone's screen. Point your agent at [AGENTS.md](AGENTS.md) and say "set this phone up as a Micamera".
+You can also follow the same steps by hand.
+
+| Home | First run | Viewer | Editor | Send | Parent mode |
+| --- | --- | --- | --- | --- | --- |
+| ![Home](docs/screenshots/home.png) | ![First-run PIN](docs/screenshots/first-run-pin.png) | ![Viewer](docs/screenshots/viewer.png) | ![Editor](docs/screenshots/editor.png) | ![LocalSend](docs/screenshots/send-localsend.png) | ![Parent mode](docs/screenshots/parent-mode.png) |
+
+Screenshots are from the Android emulator.
+
+## What you get
+
+- **Kiosk lock.** Micamera becomes the phone's *device owner* and uses Android's lock task mode. Only
+  Micamera, the camera app, and LocalSend can run. Recents, the status bar, the power menu, and the
+  keyguard are disabled, safe boot and new users are blocked, and the lock comes back after every reboot.
+- **Camera.** The phone's own camera app, found automatically. On most phones the volume keys work as a shutter.
+- **My Photos.** A full-screen gallery for photos and videos. Videos play inside Micamera with play/pause,
+  a scrub bar, and a 1×/½×/¼× speed button (slow-mo-style playback).
+- **Editor.** Crop, rotate, 7 filters, and brightness/contrast/saturation. Edits are saved as a new copy; originals are never changed.
+- **SEND.** Opens LocalSend with the selected photos and videos (hold one to select more). Optional.
+- **Parent exit.** Hold the MICAMERA title for 3 seconds and enter the PIN. The lock pauses and Settings
+  opens. RESUME KID MODE, or a reboot, locks it again. The PIN is chosen by the parent at setup or first
+  launch, and stored as a salted PBKDF2 hash. Five wrong tries lock the prompt for 30 seconds.
+- **Undo.** `scripts/undo.sh` removes all of it without a factory reset.
+
+## Tested on (and not)
+
+Honest status:
+
+| | Status |
+| --- | --- |
+| ZTE Z5157V, Android 10, 32-bit ARM, Verizon | The phone Micamera was built on, and in use. It runs the pre-repo version (same features, hardcoded to this phone); the generalized scripts in this repo haven't been run on it yet. |
+| Android emulator, Android 16 (API 36), arm64 | Setup scripts, device owner, lock task, first-run PIN, volume-key shutter, viewer, editor, LocalSend hand-off, and undo all tested. |
+| Android 11–15 on real phones | **Not tested.** It should work (the APIs exist since Android 9–10), but expect vendor quirks. |
+| Samsung, Xiaomi, OnePlus, Pixel hardware | **Not tested.** Vendor camera apps differ the most: check the volume-key shutter and where the gallery thumbnail goes. |
+| Android 9 and older | Not supported (minSdk is 29, Android 10). |
+
+If you set it up on another phone, please open an issue or PR with the model, Android version, and what
+you had to change. That's the most useful contribution right now.
+
+## Before you start (things only a human can do)
+
+1. **Back up anything you care about.** Nothing is wiped, but every account (Google and others) has to be
+   removed from the phone, so syncing stops.
+2. **Enable developer options and USB debugging.** Settings › About phone › tap *Build number* 7 times.
+   Then Settings › System › Developer options › *USB debugging* on.
+3. **Remove every account.** Settings › Accounts (or *Passwords & accounts*) › remove each one. Android
+   won't let an app become device owner while any account is on the phone, and `adb` can't remove accounts.
+4. **Remove the screen lock.** Settings › Security › Screen lock › *None*. Otherwise the kiosk lands on
+   the lock screen after every reboot.
+5. **Remove extra users and guest** if the phone has them.
+6. **Plug the phone into your computer** and tap *Allow* on "Allow USB debugging?" (tick *Always allow*).
+
+No factory reset is needed, and none of the scripts ever do one.
+
+## Setup with an AI agent
+
+Install the prerequisites below, open your agent in this folder, and tell it:
+
+> Read AGENTS.md and set up the phone I've plugged in as a Micamera.
+
+The agent inspects the phone, shows you what it will change, asks before anything irreversible, then
+builds, installs, locks, reboots, and verifies. It stops and asks you whenever something has to be done on
+the phone's screen.
+
+## Setup by hand
+
+```bash
+./build.sh                                  # builds build/micamera.apk
+scripts/inspect.sh -s SERIAL                # read-only: is the phone ready? (serial from: adb devices)
+scripts/build-disable-list.sh -s SERIAL     # read-only: which apps would be disabled
+scripts/lockdown.sh -s SERIAL               # does it (asks first)
+adb -s SERIAL reboot
+scripts/verify.sh -s SERIAL                 # automatic checks plus a hands-on checklist
+```
+
+Every script takes `-s SERIAL` and refuses to guess when more than one device is attached. `lockdown.sh`
+and `undo.sh` need `-s` even when only one phone is plugged in.
+
+## Prerequisites
+
+- macOS or Linux with bash (the macOS default bash 3.2 works), `curl`, and `zip`.
+- **Android SDK** with `platform-tools`, one `build-tools` (35.0.0 tested; 34–36 should work) and one
+  `platforms;android-NN` with NN ≥ 29. Android Studio installs these, or use `sdkmanager`.
+  Set `ANDROID_HOME` if the SDK isn't in `~/Library/Android/sdk` (macOS) or `~/Android/Sdk` (Linux).
+- **JDK 17** (`javac`, `keytool`). Android Studio ships one; or `brew install openjdk@17` / `apt install openjdk-17-jdk`.
+- No Gradle and no Android Studio project: `build.sh` calls `aapt2`, `javac`, `d8`, `zipalign`, and `apksigner` directly.
+
+## Configuration
+
+All settings live in [config.sh](config.sh), each with a comment. The main ones:
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `CAMERA_PACKAGE` | empty (auto) | Camera app. Auto-detect uses the phone's default handler for the camera intent. |
+| `ENABLE_LOCALSEND` | `true` | Install LocalSend (right CPU build, checksum-verified) and show SEND buttons. |
+| `EXTRA_ALLOWED_PACKAGES` | empty | More apps allowed inside the lock. |
+| `BOOT_REFRONT` | `true` | Re-front Micamera after boot in case a carrier dialog popped up on top. |
+| `DISABLE_GOOGLE_DEFAULTS` | `true` | Disable well-known Google apps that are installed ([list](scripts/data/default-blocklist.txt)). |
+| `DISABLE_OTHER_MEDIA_VIEWERS` | `true` | Disable other gallery/video apps so "Open with" can't escape the lock. |
+| `EXTRA_DISABLE_PACKAGES` | empty | Vendor or carrier apps to disable too. |
+
+App settings are baked in at build time, so rebuild and reinstall after changing them
+(`./build.sh && adb -s SERIAL install -r -t build/micamera.apk`).
+
+## Undo
+
+```bash
+scripts/undo.sh -s SERIAL
+```
+
+This removes Micamera as device owner, re-enables every app it disabled (from `state/SERIAL/disabled.log`),
+and uninstalls Micamera. LocalSend stays unless you add `--remove-localsend`. Then add your accounts and
+screen lock back in Settings. If the phone is locked and `adb` says *unauthorized*, use the parent exit
+first (see Troubleshooting in [AGENTS.md](AGENTS.md#troubleshooting)).
+
+## Repo layout
+
+```
+AGENTS.md / CLAUDE.md   Playbook for AI agents (CLAUDE.md just imports AGENTS.md)
+config.sh               Every setting, documented
+build.sh                Builds build/micamera.apk from app/ with plain SDK tools
+app/                    The Android app (Java, no dependencies)
+  AndroidManifest.xml
+  src/.../HomeActivity    Home screen, kiosk policies, parent exit, first-run PIN
+  src/.../Kiosk           Camera auto-detect and the lock task allowlist
+  src/.../ViewerActivity  Photo/video gallery and SEND
+  src/.../EditorActivity  Photo editor
+  src/.../PinHash, ParentPin, SetupReceiver   Parent PIN (salted hash, adb setup)
+  src/.../BootReceiver    Re-fronts Micamera after boot
+  src/.../Ui              Colors, fonts, buttons (the theme)
+scripts/                inspect, build-disable-list, get-localsend, lockdown, set-pin, verify, undo, check
+scripts/data/           Default blocklist and the never-disable safety list
+tests/                  Offline tests (fake adb, PinHash), privacy scan
+docs/screenshots/       Emulator screenshots
+state/                  (gitignored) per-phone disable lists and logs
+```
+
+`scripts/check.sh` runs all offline checks (shellcheck, script tests, the PIN hash test, and a scan for
+personal data). CI runs it and builds the APK on every push.
+
+## License
+
+[MIT](LICENSE). LocalSend is a separate project under its own license, downloaded from its official
+releases at setup time and not redistributed here.

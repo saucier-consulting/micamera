@@ -1,0 +1,23 @@
+# Changelog
+
+## 0.1.0 (2026-11-30)
+
+First public-ready version, generalized from a setup built for one phone (ZTE Z5157V, Android 10).
+
+- Kiosk: Micamera is device owner and runs lock task mode, allowing only itself, the camera app, LocalSend,
+  and any configured extras. Status bar, keyguard, recents, and power menu are blocked, plus safe boot,
+  new users, and unknown-source installs.
+- Camera auto-detected from the standard camera intents, with a `CAMERA_PACKAGE` override.
+- Parent PIN chosen at setup (`scripts/set-pin.sh`) or on first launch, stored as a salted PBKDF2-SHA256
+  hash, with a 30 s lockout after 5 wrong tries. No PIN in the source.
+- Parent exit now ends lock task mode for every task (clears the allowlist) rather than only the home task,
+  so Settings opens even when the camera or LocalSend task was in the lock.
+- Built-in photo/video viewer with 1×/½×/¼× playback, photo editor (crop, rotate, filters, adjustments,
+  saved as a copy), and SEND via LocalSend (optional, hidden when disabled).
+- Setup scripts with `-s SERIAL` on every adb call. They refuse to guess between several devices, and
+  lockdown/undo always need an explicit serial: `inspect`, `build-disable-list` (read-only), `get-localsend`
+  (picks the APK by ABI and verifies GitHub's SHA-256), `lockdown`, `set-pin`, `verify`, and `undo`.
+- Disable list built per phone: installed Google apps from a default list, other photo/video viewers, and
+  configured vendor apps, never touching the protected list. Every disable is logged for undo.
+- All settings in `config.sh`.
+- `AGENTS.md` playbook for AI coding agents, offline checks (`scripts/check.sh`), and CI.
