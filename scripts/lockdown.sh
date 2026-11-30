@@ -13,6 +13,7 @@
 . "$(dirname "$0")/lib.sh"
 parse_common_args "$@"
 skip_pin=0; skip_disable=0
+SETTLE_SECONDS="${SETTLE_SECONDS:-15}"
 for a in ${ARGS[@]+"${ARGS[@]}"}; do
   case "$a" in
     --skip-pin) skip_pin=1 ;;
@@ -90,6 +91,10 @@ else
     fi
   done
   say "  log of everything disabled (undo.sh re-enables these): $log"
+  # Android saves package enabled-states to disk on a ~10 s delay. Rebooting sooner loses the last
+  # few disables (seen on an Android 15 emulator: the final 5 apps came back after an immediate reboot).
+  say "  waiting ${SETTLE_SECONDS}s so Android saves the disabled-app states before any reboot"
+  sleep "$SETTLE_SECONDS"
 fi
 
 say "6/6 Starting kid mode"

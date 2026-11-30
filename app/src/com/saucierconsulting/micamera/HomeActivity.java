@@ -42,7 +42,9 @@ public class HomeActivity extends Activity {
         super.onCreate(b);
         dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
         admin = new ComponentName(this, AdminReceiver.class);
-        applyPolicies();
+        // In parent mode the allowlist is empty on purpose. Re-applying it here (pressing Home makes a new
+        // HomeActivity) would let lockTaskMode="if_whitelisted" re-lock the phone before RESUME is tapped.
+        if (!paused) applyPolicies();
 
         android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
         frame.addView(new Ui.GlowBackground(this), new android.widget.FrameLayout.LayoutParams(-1, -1));

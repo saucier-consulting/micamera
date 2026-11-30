@@ -48,6 +48,13 @@ t "parse accounts" 0 lib 'dsh() { printf "User UserInfo{0:Owner:c13}:\n  Account
 t "parse device owner" 0 lib 'dsh() { printf "Device Owner: \n  admin=ComponentInfo{com.x.y/com.x.y.Admin}\n  name=\n"; }; device_owner'; expect_out "^com.x.y$"
 t "no device owner" 0 lib 'dsh() { printf "Current Device Policy Manager state:\n"; }; device_owner'
 
+# Regression guards for bugs found on the emulator (see CHANGELOG 0.1.1).
+lint() { if grep -qE -- "$2" "$3"; then pass=$((pass + 1)); else failn=$((failn + 1)); echo "FAIL: $1 ($3 lacks /$2/)"; fi; }
+# shellcheck disable=SC2016  # literal $ in the pattern
+lint "lockdown waits for Android to save disabled states" 'sleep "\$SETTLE_SECONDS"' scripts/lockdown.sh
+lint "HomeActivity doesn't re-apply the allowlist while paused" 'if \(!paused\) applyPolicies\(\);' app/src/com/saucierconsulting/micamera/HomeActivity.java
+lint "parent exit clears the allowlist for every task" 'setLockTaskPackages\(admin, new String\[0\]\)' app/src/com/saucierconsulting/micamera/HomeActivity.java
+
 rm -f "$FAKE_LOG"
 echo "script tests: $pass passed, $failn failed"
 [ "$failn" = 0 ]
