@@ -153,6 +153,9 @@ launch and won't open the camera until it's set. Hand the phone to the human for
 If step 3 fails with "already some accounts" or "several users", go back to step 1. Nothing after step 2
 has happened, so nothing needs undoing.
 
+`lockdown.sh` ends by waiting 15 s (`SETTLE_SECONDS`). Android writes app enabled/disabled states to disk on a
+delay, and rebooting right away loses the last few disables. If you disable apps by hand, wait too.
+
 ### 8. Reboot and verify
 
 ```bash
@@ -226,6 +229,10 @@ Micamera doesn't intercept keys while the camera is in front.
 
 **The camera's first run asks about saving photo locations.** Consider turning location tagging off so
 photos the kid sends don't carry GPS coordinates.
+
+**Some disabled apps are enabled again after a reboot.** The phone was rebooted within ~10 s of disabling
+them, before Android saved the change. Re-run `lockdown.sh` (it waits before finishing), then reboot. `verify.sh`
+reports apps that came back.
 
 **Parent exit opens nothing.** Make sure you're on the Micamera home screen (Back from the camera), hold
 the title for a full 3 s, then enter the PIN.

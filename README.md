@@ -38,7 +38,9 @@ Honest status:
 | | Status |
 | --- | --- |
 | ZTE Z5157V, Android 10, 32-bit ARM, Verizon | The phone Micamera was built on, and in use. It runs the pre-repo version (same features, hardcoded to this phone); the generalized scripts in this repo haven't been run on it yet. |
-| Android emulator, Android 16 (API 36), arm64 | Setup scripts, device owner, lock task, first-run PIN, volume-key shutter, viewer, editor, LocalSend hand-off, and undo all tested. |
+| Android emulator, Android 15 (API 35, 16 KB pages), arm64 | Full run: `inspect`, `build-disable-list`, `lockdown` (13 apps disabled), PIN set by script, reboot, `verify` all green. Parent exit releases the lock for every app and opens Settings; Home in parent mode stays unlocked; RESUME re-locks (Settings then blocked); a reboot while in parent mode comes back locked. Volume-down shutter, new photo in MY PHOTOS. `undo` restores everything. |
+| Android emulator, Android 16 (API 36), arm64 | `inspect`, disable-list dry run, LocalSend ABI pick and checksum, device owner, first-run PIN dialog (mismatch rejected), WRONG PIN message, volume-up shutter, viewer, editor, SEND opening LocalSend inside the lock, recents/shade blocked, and `undo`. |
+| Not verified on the emulators | The camera thumbnail opening Micamera's viewer (the AOSP camera shows its own filmstrip instead), video playback and the speed button, the 30 s lockout after 5 wrong PINs, the Verizon boot-prompt fix. The first three worked on the ZTE before the repo version. |
 | Android 11–15 on real phones | **Not tested.** It should work (the APIs exist since Android 9–10), but expect vendor quirks. |
 | Samsung, Xiaomi, OnePlus, Pixel hardware | **Not tested.** Vendor camera apps differ the most: check the volume-key shutter and where the gallery thumbnail goes. |
 | Android 9 and older | Not supported (minSdk is 29, Android 10). |

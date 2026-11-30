@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.1 (2026-11-30)
+
+- Fix: pressing Home in parent mode re-locked the phone before RESUME was tapped (a new HomeActivity re-applied
+  the lock task allowlist and `lockTaskMode="if_whitelisted"` locked it). Policies are now only applied when not paused.
+- Fix: `lockdown.sh` waits 15 s (`SETTLE_SECONDS`) after disabling apps. Rebooting right away lost the last few
+  disables, because Android saves package states on a delay. `verify.sh` caught it on an Android 15 emulator.
+- Verified the parent-exit fix end to end on an Android 15 emulator. README's tested table is updated.
+- Tests: offline checks that these two fixes stay in place.
+
 ## 0.1.0 (2026-11-30)
 
 First public-ready version, generalized from a setup built for one phone (ZTE Z5157V, Android 10).
