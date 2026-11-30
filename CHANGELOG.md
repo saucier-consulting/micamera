@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- README: quick start at the top, tighter wording, and a gallery of real screenshots from the ZTE Z5157V
+  (home, viewer, video player with the frame blurred, editor, LocalSend). First-run PIN and parent mode stay
+  emulator shots. Screenshots are 360 px wide or less, 256-color PNGs (about 340 KB total).
+
 ## 0.1.1 (2026-11-30)
 
 - Fix: pressing Home in parent mode re-locked the phone before RESUME was tapped (a new HomeActivity re-applied

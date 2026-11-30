@@ -1,20 +1,32 @@
 # Micamera
 
-Turn an old Android phone into a locked-down camera for a kid or teenager. The phone boots straight into
-the camera and can't leave it: no browser, no app store, no settings, no notification shade. Inside the
-lock they get a dark, neon home screen, a photo and video gallery, a photo editor, and a SEND button that
-beams photos to another device over Wi-Fi with [LocalSend](https://localsend.org). A parent PIN unlocks it.
+Turn an old Android phone into a locked-down camera for a kid or teenager. It boots straight into the
+camera and can't leave it: no browser, app store, settings, or notification shade. Inside the lock there's
+a neon home screen, a photo and video gallery, a photo editor, and a SEND button that beams photos to
+another device over Wi-Fi with [LocalSend](https://localsend.org). A parent PIN unlocks it.
 
-**This repo is written to be set up by an AI coding agent** (Claude Code, Codex, Cursor, and the like)
-working with you. The agent drives the phone over USB with `adb`; you do the few steps that have to happen
-on the phone's screen. Point your agent at [AGENTS.md](AGENTS.md) and say "set this phone up as a Micamera".
-You can also follow the same steps by hand.
+**Quick start**
+- You need: an Android 10+ phone, a Mac or Linux computer with the Android SDK and JDK 17, a USB cable, and an AI coding agent (Claude Code, Codex, Cursor, ...).
+- First do the on-phone steps in [Before you start](#before-you-start-things-only-a-human-can-do): back up, enable USB debugging, remove accounts and the screen lock.
+- Open your agent in this folder and tell it: **"Read AGENTS.md and set up the phone I've plugged in as a Micamera."**
+- The agent inspects the phone, asks before changing anything, then builds, locks, reboots, and verifies. `scripts/undo.sh` reverses it all.
 
-| Home | First run | Viewer | Editor | Send | Parent mode |
-| --- | --- | --- | --- | --- | --- |
-| ![Home](docs/screenshots/home.png) | ![First-run PIN](docs/screenshots/first-run-pin.png) | ![Viewer](docs/screenshots/viewer.png) | ![Editor](docs/screenshots/editor.png) | ![LocalSend](docs/screenshots/send-localsend.png) | ![Parent mode](docs/screenshots/parent-mode.png) |
+The repo is written for an AI agent to drive over `adb`, with you doing the few steps that need the
+phone's screen. You can also follow [AGENTS.md](AGENTS.md) by hand.
 
-Screenshots are from the Android emulator.
+| Home | My Photos | Video player | Editor | Send |
+| --- | --- | --- | --- | --- |
+| ![Home](docs/screenshots/home.png) | ![Photo viewer](docs/screenshots/viewer.png) | ![Video player](docs/screenshots/video.png) | ![Editor](docs/screenshots/editor.png) | ![LocalSend](docs/screenshots/send-localsend.png) |
+
+Screenshots from the ZTE Z5157V (Android 10), running the pre-repo build with the same UI. The video frame
+is blurred for privacy; the player controls are untouched.
+
+| First-run PIN | Parent mode |
+| --- | --- |
+| ![First-run PIN](docs/screenshots/first-run-pin.png) | ![Parent mode](docs/screenshots/parent-mode.png) |
+
+These two are from the Android emulator: the first-run PIN screen is new in this repo, and there's no
+clean phone screenshot of parent mode.
 
 ## What you get
 
@@ -33,35 +45,31 @@ Screenshots are from the Android emulator.
 
 ## Tested on (and not)
 
-Honest status:
-
 | | Status |
 | --- | --- |
-| ZTE Z5157V, Android 10, 32-bit ARM, Verizon | The phone Micamera was built on, and in use. It runs the pre-repo version (same features, hardcoded to this phone); the generalized scripts in this repo haven't been run on it yet. |
+| ZTE Z5157V, Android 10, 32-bit ARM, Verizon | The phone Micamera was built on, and in use. The gallery screenshots above come from it. It runs the pre-repo version (same features, hardcoded to this phone); the generalized scripts in this repo haven't been run on it yet. |
 | Android emulator, Android 15 (API 35, 16 KB pages), arm64 | Full run: `inspect`, `build-disable-list`, `lockdown` (13 apps disabled), PIN set by script, reboot, `verify` all green. Parent exit releases the lock for every app and opens Settings; Home in parent mode stays unlocked; RESUME re-locks (Settings then blocked); a reboot while in parent mode comes back locked. Volume-down shutter, new photo in MY PHOTOS. `undo` restores everything. |
 | Android emulator, Android 16 (API 36), arm64 | `inspect`, disable-list dry run, LocalSend ABI pick and checksum, device owner, first-run PIN dialog (mismatch rejected), WRONG PIN message, volume-up shutter, viewer, editor, SEND opening LocalSend inside the lock, recents/shade blocked, and `undo`. |
-| Not verified on the emulators | The camera thumbnail opening Micamera's viewer (the AOSP camera shows its own filmstrip instead), video playback and the speed button, the 30 s lockout after 5 wrong PINs, the Verizon boot-prompt fix. The first three worked on the ZTE before the repo version. |
+| Not verified on the emulators | The camera thumbnail opening Micamera's viewer (the AOSP camera shows its own filmstrip instead), video playback and the speed button, the 30 s lockout after 5 wrong PINs, the Verizon boot-prompt fix. The thumbnail, video player, speed button, and boot-prompt fix worked on the ZTE before the repo version. |
 | Android 11–15 on real phones | **Not tested.** It should work (the APIs exist since Android 9–10), but expect vendor quirks. |
 | Samsung, Xiaomi, OnePlus, Pixel hardware | **Not tested.** Vendor camera apps differ the most: check the volume-key shutter and where the gallery thumbnail goes. |
 | Android 9 and older | Not supported (minSdk is 29, Android 10). |
 
-If you set it up on another phone, please open an issue or PR with the model, Android version, and what
-you had to change. That's the most useful contribution right now.
+Set it up on another phone? Please open an issue or PR with the model, Android version, and what you had
+to change. That's the most useful contribution right now.
 
 ## Before you start (things only a human can do)
 
-1. **Back up anything you care about.** Nothing is wiped, but every account (Google and others) has to be
-   removed from the phone, so syncing stops.
+1. **Back up anything you care about.** Nothing is wiped, but every account has to come off the phone, so syncing stops.
 2. **Enable developer options and USB debugging.** Settings › About phone › tap *Build number* 7 times.
    Then Settings › System › Developer options › *USB debugging* on.
-3. **Remove every account.** Settings › Accounts (or *Passwords & accounts*) › remove each one. Android
-   won't let an app become device owner while any account is on the phone, and `adb` can't remove accounts.
-4. **Remove the screen lock.** Settings › Security › Screen lock › *None*. Otherwise the kiosk lands on
-   the lock screen after every reboot.
+3. **Remove every account.** Settings › Accounts (or *Passwords & accounts*). Android won't make an app
+   device owner while any account is on the phone, and `adb` can't remove them.
+4. **Remove the screen lock.** Settings › Security › Screen lock › *None*, or the kiosk stops at the lock screen on every reboot.
 5. **Remove extra users and guest** if the phone has them.
 6. **Plug the phone into your computer** and tap *Allow* on "Allow USB debugging?" (tick *Always allow*).
 
-No factory reset is needed, and none of the scripts ever do one.
+No factory reset needed. None of the scripts ever do one.
 
 ## Setup with an AI agent
 
@@ -69,9 +77,8 @@ Install the prerequisites below, open your agent in this folder, and tell it:
 
 > Read AGENTS.md and set up the phone I've plugged in as a Micamera.
 
-The agent inspects the phone, shows you what it will change, asks before anything irreversible, then
-builds, installs, locks, reboots, and verifies. It stops and asks you whenever something has to be done on
-the phone's screen.
+It inspects the phone, shows what it will change, and asks before anything irreversible. It stops and
+asks you whenever something has to happen on the phone's screen.
 
 ## Setup by hand
 
@@ -142,7 +149,7 @@ app/                    The Android app (Java, no dependencies)
 scripts/                inspect, build-disable-list, get-localsend, lockdown, set-pin, verify, undo, check
 scripts/data/           Default blocklist and the never-disable safety list
 tests/                  Offline tests (fake adb, PinHash), privacy scan
-docs/screenshots/       Emulator screenshots
+docs/screenshots/       Screenshots (ZTE phone, plus two from the emulator)
 docs/ci-workflow.yml    GitHub Actions workflow (copy to .github/workflows/ to enable)
 state/                  (gitignored) per-phone disable lists and logs
 ```
