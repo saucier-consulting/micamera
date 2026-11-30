@@ -1,0 +1,15 @@
+# Build output (rebuild with ./build.sh)
+build/
+*.apk
+*.idsig
+# Signing key: personal to whoever builds; keep a backup, never commit
+*.keystore
+*.jks
+# Per-phone state: disable lists and logs of what was disabled (named by device serial)
+state/
+# Downloaded LocalSend APKs
+downloads/
+# Screenshots you take while testing (curated ones live in docs/screenshots/)
+/screenshots/
+.DS_Store
+._*

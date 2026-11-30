@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.saucierconsulting.micamera" android:versionCode="1" android:versionName="1.0">
+  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+  <!-- android:testOnly="true" is deliberate: it is what lets `dpm remove-active-admin` remove the device owner
+       over adb, which is how scripts/undo.sh reverses everything without a factory reset. Don't remove it. -->
+  <application android:label="Micamera" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:testOnly="true" android:allowBackup="false" android:largeHeap="true"
+      android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+    <activity android:name=".HomeActivity" android:launchMode="singleTask"
+        android:excludeFromRecents="true" android:stateNotNeeded="true"
+        android:screenOrientation="portrait" android:lockTaskMode="if_whitelisted" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.HOME"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+    <activity android:name=".EditorActivity" android:exported="false" android:screenOrientation="portrait"/>
+    <activity android:name=".ViewerActivity" android:exported="true" android:screenOrientation="portrait">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <action android:name="com.android.camera.action.REVIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <data android:mimeType="image/*"/>
+        <data android:mimeType="video/*"/>
+      </intent-filter>
+    </activity>
+    <receiver android:name=".AdminReceiver" android:permission="android.permission.BIND_DEVICE_ADMIN" android:exported="true">
+      <meta-data android:name="android.app.device_admin" android:resource="@xml/device_admin"/>
+      <intent-filter><action android:name="android.app.action.DEVICE_ADMIN_ENABLED"/></intent-filter>
+    </receiver>
+    <!-- Shell-only: WRITE_SECURE_SETTINGS is held by `adb shell` but can't be granted to normal apps. -->
+    <receiver android:name=".SetupReceiver" android:exported="true"
+        android:permission="android.permission.WRITE_SECURE_SETTINGS"/>
+    <receiver android:name=".BootReceiver" android:exported="true" android:directBootAware="true">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED"/>
+        <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED"/>
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>
