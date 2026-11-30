@@ -20,4 +20,4 @@ First public-ready version, generalized from a setup built for one phone (ZTE Z5
 - Disable list built per phone: installed Google apps from a default list, other photo/video viewers, and
   configured vendor apps, never touching the protected list. Every disable is logged for undo.
 - All settings in `config.sh`.
-- `AGENTS.md` playbook for AI coding agents, offline checks (`scripts/check.sh`), and CI.
+- `AGENTS.md` playbook for AI coding agents, offline checks (`scripts/check.sh`), and a CI workflow in `docs/ci-workflow.yml`.

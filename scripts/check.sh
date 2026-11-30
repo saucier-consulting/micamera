@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs every offline check: shellcheck, script tests (fake adb), PinHash unit test, privacy scan.
-# No phone or emulator needed. CI runs this too.
+# No phone or emulator needed. docs/ci-workflow.yml runs this in GitHub Actions.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 status=0

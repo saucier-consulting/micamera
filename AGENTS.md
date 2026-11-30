@@ -272,7 +272,7 @@ Reinstalling keeps device owner and the PIN as long as the signing key (`micamer
 ## Working on this repo
 
 - `scripts/check.sh` runs shellcheck, offline script tests with a fake adb (device selection, `-s` on every
-  call, parsers), the PIN hash unit test, and the privacy scan. Run it before every commit. CI runs it plus a build.
+  call, parsers), the PIN hash unit test, and the privacy scan. Run it before every commit. `docs/ci-workflow.yml` runs it plus a build in GitHub Actions once copied to `.github/workflows/`.
 - Scripts target bash 3.2 (macOS default): no associative arrays or `mapfile`, and guard empty arrays
   with `${ARR[@]+"${ARR[@]}"}`. Under `pipefail`, don't end a pipeline in `grep -q`/`head`, because upstream
   SIGPIPE turns a match into a failure. Use `has_line` (a here-string) instead.

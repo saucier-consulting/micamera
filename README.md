@@ -141,11 +141,13 @@ scripts/                inspect, build-disable-list, get-localsend, lockdown, se
 scripts/data/           Default blocklist and the never-disable safety list
 tests/                  Offline tests (fake adb, PinHash), privacy scan
 docs/screenshots/       Emulator screenshots
+docs/ci-workflow.yml    GitHub Actions workflow (copy to .github/workflows/ to enable)
 state/                  (gitignored) per-phone disable lists and logs
 ```
 
 `scripts/check.sh` runs all offline checks (shellcheck, script tests, the PIN hash test, and a scan for
-personal data). CI runs it and builds the APK on every push.
+personal data). [docs/ci-workflow.yml](docs/ci-workflow.yml) is a GitHub Actions workflow that runs it and
+builds the APK; copy it to `.github/workflows/ci.yml` to turn CI on.
 
 ## License
 
