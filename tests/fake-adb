@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Stand-in for adb used by tests/test-scripts.sh. Behavior comes from env vars:
+#   FAKE_DEVICES  lines of "serial state" (\n-separated) for `adb devices`
+#   FAKE_LOG      file that every invocation is appended to
+# Any `-s SERIAL shell ...` call prints canned answers for the few commands the tests use.
+printf '%s\n' "$*" >> "${FAKE_LOG:-/dev/null}"
+if [ "$1" = devices ]; then
+  echo "List of devices attached"
+  printf '%b\n' "${FAKE_DEVICES:-}" | awk 'NF { printf "%s\t%s\n", $1, $2 }'
+  exit 0
+fi
+[ "$1" = -s ] || { echo "fake-adb: call without -s: $*" >&2; exit 97; }
+shift 2
+[ "$1" = shell ] || exit 0
+shift
+case "$*" in
+  "getprop ro.product.cpu.abilist") echo "armeabi-v7a,armeabi" ;;
+  "getprop ro.build.version.sdk") echo 29 ;;
+  getprop*) echo "fake" ;;
+  *) : ;;
+esac

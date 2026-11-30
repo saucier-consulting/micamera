@@ -1,0 +1,5 @@
+# Used by scripts/check.sh and CI.
+external-sources=true
+source-path=SCRIPTDIR
+# "ok ... || bad ..." is used where ok/say always succeed.
+disable=SC2015,SC2001

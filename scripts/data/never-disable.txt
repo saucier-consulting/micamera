@@ -1,0 +1,42 @@
+# Never disabled, whatever the lists say. Disabling these can break boot, the parent exit,
+# emergency calls, or the keyboard needed to type the parent PIN.
+# A line ending in * matches any package starting with that prefix.
+# The scripts also protect, at run time: Micamera, the detected camera app, LocalSend,
+# every installed launcher (HOME app), and every installed keyboard.
+android
+com.android.systemui
+com.android.settings
+com.android.shell
+com.android.phone
+com.android.server.telecom
+com.android.dialer
+com.google.android.dialer
+com.android.emergency
+com.google.android.gms
+com.google.android.gsf
+com.android.packageinstaller
+com.google.android.packageinstaller
+com.android.permissioncontroller
+com.google.android.permissioncontroller
+com.android.documentsui
+com.google.android.documentsui
+com.android.externalstorage
+com.android.mtp
+com.android.webview
+com.google.android.webview
+com.android.nfc
+com.android.bluetooth
+com.android.se
+com.android.location.fused
+com.android.keychain
+com.android.certinstaller
+com.android.providers.*
+com.google.android.providers.*
+com.android.networkstack*
+com.google.android.networkstack*
+com.android.cellbroadcast*
+com.google.android.cellbroadcast*
+com.android.inputmethod*
+com.google.android.inputmethod*
+com.android.launcher*
+com.google.android.apps.nexuslauncher
