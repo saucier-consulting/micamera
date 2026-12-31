@@ -1,7 +1,7 @@
 # Micamera
 
-Turn an old Android phone into a locked-down camera for a kid or teenager. It boots straight into the
-camera and can't leave it: no browser, app store, settings, or notification shade. Inside the lock there's
+Turn an old Android phone into a locked-down camera for a kid or teenager. It boots straight into
+Micamera and can't leave it: no browser, app store, settings, or notification shade. Inside the lock there's
 a neon home screen, a photo and video gallery, a photo editor, and a SEND button that beams photos to
 another device over Wi-Fi with [LocalSend](https://localsend.org). A parent PIN unlocks it.
 
@@ -26,20 +26,24 @@ is blurred for privacy; the player controls are untouched.
 | ![First-run PIN](docs/screenshots/first-run-pin.png) | ![Parent mode](docs/screenshots/parent-mode.png) |
 
 These two are from the Android emulator: the first-run PIN screen is new in this repo, and there's no
-clean phone screenshot of parent mode.
+clean phone screenshot of parent mode. The parent mode shot predates the YOUTUBE MUSIC and PHONE SETTINGS buttons.
 
 ## What you get
 
 - **Kiosk lock.** Micamera becomes the phone's *device owner* and uses Android's lock task mode. Only
-  Micamera, the camera app, and LocalSend can run. Recents, the status bar, the power menu, and the
-  keyguard are disabled, safe boot and new users are blocked, and the lock comes back after every reboot.
+  Micamera, the camera app, LocalSend, and YouTube Music (if a parent turns it on) can run. Recents, the
+  status bar, and the keyguard are disabled, safe boot and new users are blocked, and the lock comes back after every reboot.
+  The power menu stays available so the phone can be turned off.
 - **Camera.** The phone's own camera app, found automatically. On most phones the volume keys work as a shutter.
-- **My Photos.** A full-screen gallery for photos and videos. Videos play inside Micamera with play/pause,
+- **My Photos.** A grid of every photo and video. Tap one to open it full screen, or hold one (or tap SELECT)
+  to pick several and delete them. Deleting asks first, is permanent, and doesn't need the PIN. Videos play inside Micamera with play/pause,
   a scrub bar, and a 1×/½×/¼× speed button (slow-mo-style playback).
 - **Editor.** Crop, rotate, 7 filters, and brightness/contrast/saturation. Edits are saved as a new copy; originals are never changed.
 - **SEND.** Opens LocalSend with the selected photos and videos (hold one to select more). Optional.
-- **Parent exit.** Hold the MICAMERA title for 3 seconds and enter the PIN. The lock pauses and Settings
-  opens. RESUME KID MODE, or a reboot, locks it again. The PIN is chosen by the parent at setup or first
+- **YouTube Music.** Off by default. A parent turns it on in parent mode, which adds a MUSIC button to the
+  home screen. The app has to be installed and enabled.
+- **Parent exit.** Hold the MICAMERA title for 3 seconds and enter the PIN. The lock pauses and parent mode
+  shows the YouTube Music switch and a PHONE SETTINGS button. RESUME KID MODE, or a reboot, locks it again. The PIN is chosen by the parent at setup or first
   launch, and stored as a salted PBKDF2 hash. Five wrong tries lock the prompt for 30 seconds.
 - **Undo.** `scripts/undo.sh` removes all of it without a factory reset.
 
@@ -112,6 +116,7 @@ All settings live in [config.sh](config.sh), each with a comment. The main ones:
 | `CAMERA_PACKAGE` | empty (auto) | Camera app. Auto-detect uses the phone's default handler for the camera intent. |
 | `ENABLE_LOCALSEND` | `true` | Install LocalSend (right CPU build, checksum-verified) and show SEND buttons. |
 | `EXTRA_ALLOWED_PACKAGES` | empty | More apps allowed inside the lock. |
+| `AUTO_CAMERA_SECONDS` | `0` (never) | Open the camera by itself after this much idle time on the home screen, and at boot. |
 | `BOOT_REFRONT` | `true` | Re-front Micamera after boot in case a carrier dialog popped up on top. |
 | `DISABLE_GOOGLE_DEFAULTS` | `true` | Disable well-known Google apps that are installed ([list](scripts/data/default-blocklist.txt)). |
 | `DISABLE_OTHER_MEDIA_VIEWERS` | `true` | Disable other gallery/video apps so "Open with" can't escape the lock. |
@@ -140,8 +145,9 @@ build.sh                Builds build/micamera.apk from app/ with plain SDK tools
 app/                    The Android app (Java, no dependencies)
   AndroidManifest.xml
   src/.../HomeActivity    Home screen, kiosk policies, parent exit, first-run PIN
-  src/.../Kiosk           Camera auto-detect and the lock task allowlist
-  src/.../ViewerActivity  Photo/video gallery and SEND
+  src/.../Kiosk           Camera auto-detect, the lock task allowlist, the YouTube Music switch
+  src/.../GalleryActivity Photo/video grid, multi-select, delete
+  src/.../ViewerActivity  Full-screen photo/video viewer and SEND
   src/.../EditorActivity  Photo editor
   src/.../PinHash, ParentPin, SetupReceiver   Parent PIN (salted hash, adb setup)
   src/.../BootReceiver    Re-fronts Micamera after boot

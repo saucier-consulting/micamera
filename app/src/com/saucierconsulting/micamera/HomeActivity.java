@@ -25,7 +25,7 @@ import android.widget.TextView;
 
 /** Home screen + kiosk controller. Locks the device to itself and the camera. */
 public class HomeActivity extends Activity {
-    static final long AUTO_CAMERA_MS = Config.AUTO_CAMERA_SECONDS * 1000L;   // relaunch camera after this idle time
+    static final long AUTO_CAMERA_MS = Config.AUTO_CAMERA_SECONDS * 1000L;   // idle time before opening the camera; 0 = never
 
     static boolean paused = false;             // parent pause; cleared on reboot
     static boolean bootLaunched = false;
@@ -34,7 +34,8 @@ public class HomeActivity extends Activity {
     private DevicePolicyManager dpm;
     private ComponentName admin;
     private TextView status;
-    private Button resume;
+    private Button resume, musicToggle, phoneSettings;
+    private View music;
 
     private final Runnable autoCamera = new Runnable() { public void run() { launchCamera(); } };
 
@@ -54,7 +55,12 @@ public class HomeActivity extends Activity {
         root.setGravity(Gravity.CENTER);
         int pad = Ui.dp(this, 26);
         root.setPadding(pad, pad, pad, pad);
-        frame.addView(root, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        // Scrolls only when the buttons don't fit; otherwise the content stays centered.
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(root, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        frame.addView(scroll, new android.widget.FrameLayout.LayoutParams(-1, -1));
 
         TextView tag = Ui.label(this, "// READY", 13, Ui.LIME, 0.35f);
         Ui.breathe(tag);
@@ -67,8 +73,8 @@ public class HomeActivity extends Activity {
         title.setOnTouchListener(new View.OnTouchListener() {
             final Runnable ask = new Runnable() { public void run() { askPin(); } };
             public boolean onTouch(View v, MotionEvent e) {
-                if (e.getAction() == MotionEvent.ACTION_DOWN) { h.postDelayed(ask, 3000); h.removeCallbacks(autoCamera); }
-                else if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL) { h.removeCallbacks(ask); if (!pinOpen && !paused) h.postDelayed(autoCamera, AUTO_CAMERA_MS); }
+                if (e.getAction() == MotionEvent.ACTION_DOWN) { v.getParent().requestDisallowInterceptTouchEvent(true); h.postDelayed(ask, 3000); h.removeCallbacks(autoCamera); }
+                else if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL) { h.removeCallbacks(ask); if (!pinOpen && !paused) scheduleCamera(AUTO_CAMERA_MS); }
                 return true;
             }
         });
@@ -77,16 +83,16 @@ public class HomeActivity extends Activity {
 
         View cam = Ui.actionButton(this, R.drawable.ic_camera, "CAMERA", "OPEN THE LENS", Ui.CYAN, Ui.MAGENTA);
         cam.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { launchCamera(); } });
-        LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(-1, Ui.dp(this, 96));
-        lp1.setMargins(0, Ui.dp(this, 40), 0, 0);
+        LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(-1, Ui.dp(this, 84));
+        lp1.setMargins(0, Ui.dp(this, 32), 0, 0);
         root.addView(cam, lp1);
 
         View pics = Ui.actionButton(this, R.drawable.ic_gallery, "MY PHOTOS", "YOUR SHOTS", Ui.LIME, Ui.CYAN);
         pics.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { h.removeCallbacks(autoCamera); startActivity(new Intent(HomeActivity.this, ViewerActivity.class)); }
+            public void onClick(View v) { h.removeCallbacks(autoCamera); startActivity(new Intent(HomeActivity.this, GalleryActivity.class)); }
         });
-        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(-1, Ui.dp(this, 96));
-        lp2.setMargins(0, Ui.dp(this, 20), 0, 0);
+        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(-1, Ui.dp(this, 84));
+        lp2.setMargins(0, Ui.dp(this, 16), 0, 0);
         root.addView(pics, lp2);
 
         View send = Ui.actionButton(this, R.drawable.ic_send, "SEND", "VIA LOCALSEND", Ui.MAGENTA, Ui.LIME);
@@ -96,31 +102,49 @@ public class HomeActivity extends Activity {
                 startActivity(new Intent(HomeActivity.this, ViewerActivity.class).putExtra(ViewerActivity.EXTRA_SEND_MODE, true));
             }
         });
-        LinearLayout.LayoutParams lp4 = new LinearLayout.LayoutParams(-1, Ui.dp(this, 96));
-        lp4.setMargins(0, Ui.dp(this, 20), 0, 0);
+        LinearLayout.LayoutParams lp4 = new LinearLayout.LayoutParams(-1, Ui.dp(this, 84));
+        lp4.setMargins(0, Ui.dp(this, 16), 0, 0);
         root.addView(send, lp4);
         if (!Kiosk.localSendInstalled(this)) send.setVisibility(View.GONE);   // optional module
 
+        music = Ui.actionButton(this, R.drawable.ic_music, "MUSIC", "YOUTUBE MUSIC", Ui.CYAN, Ui.LIME);
+        music.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { launchMusic(); } });
+        LinearLayout.LayoutParams lp5 = new LinearLayout.LayoutParams(-1, Ui.dp(this, 84));
+        lp5.setMargins(0, Ui.dp(this, 16), 0, 0);
+        root.addView(music, lp5);
+
         status = Ui.label(this, "", 12, Color.argb(160, 255, 255, 255), 0.12f);
-        status.setPadding(0, Ui.dp(this, 28), 0, 0);
+        status.setPadding(0, Ui.dp(this, 20), 0, 0);
         root.addView(status);
 
-        resume = new Button(this);
-        resume.setText("RESUME KID MODE");
-        resume.setTypeface(Ui.HEAVY);
-        resume.setLetterSpacing(0.12f);
-        resume.setTextColor(Color.WHITE);
-        resume.setBackground(Ui.glass(this, Ui.MAGENTA, Ui.LIME, 22));
-        Ui.pressFx(resume);
-        resume.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { paused = false; applyPolicies(); enterLock(); refresh(); h.postDelayed(autoCamera, 800); }
+        // Parent mode only (shown after the PIN).
+        musicToggle = parentButton(root, "", Ui.CYAN, Ui.LIME);
+        musicToggle.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { setMusicOn(!Kiosk.musicOn(HomeActivity.this)); }
         });
-        LinearLayout.LayoutParams lp3 = new LinearLayout.LayoutParams(-1, Ui.dp(this, 60));
-        lp3.setMargins(0, Ui.dp(this, 16), 0, 0);
-        root.addView(resume, lp3);
+        phoneSettings = parentButton(root, "PHONE SETTINGS", Ui.CYAN, Ui.MAGENTA);
+        phoneSettings.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openPhoneSettings(); } });
+        resume = parentButton(root, "RESUME KID MODE", Ui.MAGENTA, Ui.LIME);
+        resume.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { paused = false; applyPolicies(); enterLock(); refresh(); scheduleCamera(800); }
+        });
         setContentView(frame);
         getWindow().setStatusBarColor(Ui.BG);
         getWindow().setNavigationBarColor(Ui.BG);
+    }
+
+    private Button parentButton(LinearLayout root, String text, int a, int b) {
+        Button btn = new Button(this);
+        btn.setText(text);
+        btn.setTypeface(Ui.HEAVY);
+        btn.setLetterSpacing(0.12f);
+        btn.setTextColor(Color.WHITE);
+        btn.setBackground(Ui.glass(this, a, b, 22));
+        Ui.pressFx(btn);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 56));
+        lp.setMargins(0, Ui.dp(this, 12), 0, 0);
+        root.addView(btn, lp);
+        return btn;
     }
 
     private boolean isOwner() { return dpm.isDeviceOwnerApp(getPackageName()); }
@@ -130,7 +154,9 @@ public class HomeActivity extends Activity {
         try {
             String camera = Kiosk.cameraPackage(this);
             dpm.setLockTaskPackages(admin, Kiosk.allowedPackages(this));
-            dpm.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_NONE);
+            // Keep the power menu. Without it, holding power never offers "Power off" and can end in a forced
+            // hardware restart instead (seen on the ZTE: boot reason "reboot,longkey").
+            dpm.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS);
             dpm.setKeyguardDisabled(admin, true);
             dpm.setStatusBarDisabled(admin, true);
             IntentFilter f = new IntentFilter(Intent.ACTION_MAIN);
@@ -146,6 +172,7 @@ public class HomeActivity extends Activity {
                 grant(Kiosk.LOCALSEND, Manifest.permission.ACCESS_MEDIA_LOCATION);
             }
             grant(getPackageName(), Manifest.permission.READ_EXTERNAL_STORAGE);
+            grant(getPackageName(), Manifest.permission.WRITE_EXTERNAL_STORAGE);   // delete from MY PHOTOS
             if (camera != null) {
                 // Pre-grant so the kid never sees a permission prompt (which could open Settings).
                 grant(camera, Manifest.permission.CAMERA);
@@ -173,6 +200,12 @@ public class HomeActivity extends Activity {
         }
     }
 
+    /** Opens the camera after a delay, unless automatic opening is off (AUTO_CAMERA_SECONDS=0). */
+    private void scheduleCamera(long delayMs) {
+        h.removeCallbacks(autoCamera);
+        if (AUTO_CAMERA_MS > 0) h.postDelayed(autoCamera, delayMs);
+    }
+
     private void launchCamera() {
         h.removeCallbacks(autoCamera);
         if (paused || !ParentPin.isSet(this)) return;
@@ -183,9 +216,38 @@ public class HomeActivity extends Activity {
         try { startActivity(i); } catch (Exception e) { status.setText("COULD NOT OPEN CAMERA"); }
     }
 
+    private void launchMusic() {
+        h.removeCallbacks(autoCamera);
+        Intent i = getPackageManager().getLaunchIntentForPackage(Kiosk.MUSIC);
+        try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        catch (Exception e) {
+            status.setText("COULD NOT OPEN YOUTUBE MUSIC");
+            if (!paused) scheduleCamera(AUTO_CAMERA_MS);
+        }
+    }
+
+    /** Parent mode only. The allowlist is empty while paused, so the change takes effect on RESUME (applyPolicies). */
+    private void setMusicOn(boolean on) {
+        if (!paused) return;
+        Kiosk.setMusicOn(this, on);
+        // Hiding kills the app, so music stops. Unhide straight away: undo.sh couldn't reverse a leftover hide.
+        if (!on && isOwner() && Kiosk.musicProblem(this) == null) {
+            try { dpm.setApplicationHidden(admin, Kiosk.MUSIC, true); } catch (Exception ignored) { }
+            try { dpm.setApplicationHidden(admin, Kiosk.MUSIC, false); } catch (Exception ignored) { }
+        }
+        refresh();
+    }
+
     private void refresh() {
-        resume.setVisibility(paused ? View.VISIBLE : View.GONE);
-        status.setText(paused ? "PARENT MODE \u2014 LOCK PAUSED UNTIL RESUME OR REBOOT" :
+        boolean on = Kiosk.musicOn(this);
+        String problem = on ? Kiosk.musicProblem(this) : null;
+        int parent = paused ? View.VISIBLE : View.GONE;
+        resume.setVisibility(parent);
+        phoneSettings.setVisibility(parent);
+        musicToggle.setVisibility(parent);
+        musicToggle.setText(on ? "YOUTUBE MUSIC: ON" : "YOUTUBE MUSIC: OFF");
+        music.setVisibility(on && problem == null ? View.VISIBLE : View.GONE);
+        status.setText(paused ? "PARENT MODE \u2014 LOCK PAUSED UNTIL RESUME OR REBOOT" + (problem == null ? "" : "\n" + problem) :
                 (!isOwner() ? "NOT DEVICE OWNER YET" : (Kiosk.cameraPackage(this) == null ? "NO CAMERA APP FOUND" : "")));
     }
 
@@ -195,8 +257,8 @@ public class HomeActivity extends Activity {
         if (paused) return;
         enterLock();
         if (!ParentPin.isSet(this)) { if (!pinOpen) askNewPin(); return; }   // first run: parent picks the PIN
-        if (!bootLaunched) { bootLaunched = true; h.postDelayed(autoCamera, 600); }
-        else h.postDelayed(autoCamera, AUTO_CAMERA_MS);
+        if (!bootLaunched) { bootLaunched = true; scheduleCamera(600); }
+        else scheduleCamera(AUTO_CAMERA_MS);
     }
 
     @Override protected void onPause() { super.onPause(); h.removeCallbacks(autoCamera); }
@@ -216,13 +278,13 @@ public class HomeActivity extends Activity {
                     else {
                         long wait = ParentPin.lockedForMs(HomeActivity.this);
                         status.setText(wait > 0 ? "TOO MANY TRIES \u2014 WAIT " + (wait + 999) / 1000 + "S" : "WRONG PIN");
-                        h.postDelayed(autoCamera, 1000);
+                        scheduleCamera(1000);
                     }
                 }
             })
             .setOnDismissListener(new DialogInterface.OnDismissListener() { public void onDismiss(DialogInterface d) { pinOpen = false; } })
             .setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
-                public void onClick(DialogInterface d, int w) { h.postDelayed(autoCamera, 1000); }
+                public void onClick(DialogInterface d, int w) { scheduleCamera(1000); }
             }).show();
     }
 
@@ -251,7 +313,7 @@ public class HomeActivity extends Activity {
                 pinOpen = false;
                 d.dismiss();
                 refresh();
-                h.postDelayed(autoCamera, 600);
+                scheduleCamera(600);
             } });
         } });
         d.show();
@@ -267,12 +329,16 @@ public class HomeActivity extends Activity {
     private void parentExit() {
         paused = true;
         h.removeCallbacks(autoCamera);
-        // stopLockTask() only releases this task; the camera or LocalSend task can still hold the lock.
-        // Emptying the allowlist ends lock task mode for every task. RESUME re-applies it.
-        if (isOwner()) try { dpm.setLockTaskPackages(admin, new String[0]); } catch (Exception ignored) { }
+        // Release this task first: Android closes any task that is still locked when its package leaves the
+        // allowlist, which would close this screen. Then empty the allowlist to end lock task mode for the camera
+        // or LocalSend task too. RESUME re-applies it.
         try { stopLockTask(); } catch (Exception ignored) { }
+        if (isOwner()) try { dpm.setLockTaskPackages(admin, new String[0]); } catch (Exception ignored) { }
         if (isOwner()) try { dpm.setStatusBarDisabled(admin, false); } catch (Exception ignored) { }
         refresh();
+    }
+
+    private void openPhoneSettings() {
         try {
             Intent s = new Intent(android.provider.Settings.ACTION_SETTINGS);
             s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

@@ -20,8 +20,9 @@ ENABLE_LOCALSEND="true"
 # potential way out of the lock if it can open other apps, so add with care.
 EXTRA_ALLOWED_PACKAGES=""
 
-# Seconds of idle time on the Micamera home screen before it reopens the camera.
-AUTO_CAMERA_SECONDS="5"
+# Seconds of idle time on the Micamera home screen before it opens the camera by itself. Any value above 0
+# also opens the camera right after boot. 0 = never: the camera only opens when someone taps CAMERA.
+AUTO_CAMERA_SECONDS="0"
 
 # After boot, push Micamera to the front a few times in case a system dialog appeared on top
 # (some carrier builds show a USB "Allow access to your data?" prompt at boot). Harmless when

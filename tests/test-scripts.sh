@@ -54,6 +54,11 @@ lint() { if grep -qE -- "$2" "$3"; then pass=$((pass + 1)); else failn=$((failn 
 lint "lockdown waits for Android to save disabled states" 'sleep "\$SETTLE_SECONDS"' scripts/lockdown.sh
 lint "HomeActivity doesn't re-apply the allowlist while paused" 'if \(!paused\) applyPolicies\(\);' app/src/com/saucierconsulting/micamera/HomeActivity.java
 lint "parent exit clears the allowlist for every task" 'setLockTaskPackages\(admin, new String\[0\]\)' app/src/com/saucierconsulting/micamera/HomeActivity.java
+lint "power menu stays available in the lock" 'LOCK_TASK_FEATURE_GLOBAL_ACTIONS' app/src/com/saucierconsulting/micamera/HomeActivity.java
+lint "gallery can delete the camera app's files" 'requestLegacyExternalStorage="true"' app/AndroidManifest.xml
+if grep -qx 'com.google.android.apps.youtube.music' scripts/data/default-blocklist.txt; then
+  failn=$((failn + 1)); echo "FAIL: YouTube Music is in the default blocklist, so the parent switch can't work"
+else pass=$((pass + 1)); fi
 
 rm -f "$FAKE_LOG"
 echo "script tests: $pass passed, $failn failed"
