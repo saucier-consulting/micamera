@@ -13,6 +13,8 @@ import java.util.List;
 /** Which apps the kiosk allows. Values come from config.sh through the generated Config class. */
 final class Kiosk {
     static final String LOCALSEND = "org.localsend.localsend_app";
+    static final String MUSIC = "com.google.android.apps.youtube.music";
+    private static final String PREFS = "settings", KEY_MUSIC = "youtube_music";
 
     private Kiosk() { }
 
@@ -59,13 +61,33 @@ final class Kiosk {
         catch (PackageManager.NameNotFoundException e) { return false; }
     }
 
-    /** Everything lock task mode lets run: Micamera, the camera, LocalSend (if enabled), and any extras. */
+    /** The parent's YouTube Music switch. Off until a parent turns it on. */
+    static boolean musicOn(Context c) {
+        return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_MUSIC, false);
+    }
+
+    static void setMusicOn(Context c, boolean on) {
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_MUSIC, on).apply();
+    }
+
+    /** Null when YouTube Music can be opened, otherwise why not. An app disabled over adb must be enabled over adb. */
+    static String musicProblem(Context c) {
+        PackageManager pm = c.getPackageManager();
+        try {
+            if (!pm.getApplicationInfo(MUSIC, PackageManager.MATCH_DISABLED_COMPONENTS).enabled)
+                return "YOUTUBE MUSIC IS DISABLED ON THIS PHONE";
+        } catch (PackageManager.NameNotFoundException e) { return "YOUTUBE MUSIC IS NOT INSTALLED"; }
+        return pm.getLaunchIntentForPackage(MUSIC) == null ? "YOUTUBE MUSIC CAN'T BE OPENED" : null;
+    }
+
+    /** Everything lock task mode lets run: Micamera, the camera, LocalSend and YouTube Music (if on), and any extras. */
     static String[] allowedPackages(Context c) {
         LinkedHashSet<String> s = new LinkedHashSet<String>();
         s.add(c.getPackageName());
         String cam = cameraPackage(c);
         if (cam != null) s.add(cam);
         if (Config.ENABLE_LOCALSEND) s.add(LOCALSEND);
+        if (musicOn(c)) s.add(MUSIC);
         for (String p : Config.EXTRA_ALLOWED_PACKAGES) if (!p.isEmpty()) s.add(p);
         return new ArrayList<String>(s).toArray(new String[0]);
     }

@@ -174,16 +174,18 @@ If adb says `unauthorized` after the reboot, see Troubleshooting.
 
 ## Verification checklist
 
-- [ ] After reboot the phone comes up in the camera, not the normal home screen.
+- [ ] After reboot the phone comes up in Micamera (or the camera, if `AUTO_CAMERA_SECONDS` is above 0), not the normal home screen.
 - [ ] Home does nothing or returns to Micamera. Recents does nothing. The status bar can't be pulled down.
-- [ ] Long-pressing power shows no power menu.
-- [ ] Back from the camera goes to the Micamera home, which reopens the camera after a few seconds.
+- [ ] Holding power for about a second shows the power menu, and *Power off* turns the phone off and it stays off (unplug USB first).
+- [ ] Back from the camera goes to the Micamera home, which stays there (unless `AUTO_CAMERA_SECONDS` is above 0).
 - [ ] Volume up/down takes a photo.
 - [ ] The new photo shows in MY PHOTOS. A recorded video plays there, and the speed button works.
 - [ ] Tapping the camera's gallery thumbnail opens Micamera's viewer, not another app or an "Open with" menu.
+- [ ] In MY PHOTOS, selecting two throwaway photos and tapping DELETE removes only those two.
 - [ ] Editing a photo saves a new copy, and the original is unchanged.
 - [ ] SEND opens LocalSend with the photo selected (needs Wi-Fi).
-- [ ] Holding the MICAMERA title for 3 s and entering the PIN opens Settings. RESUME KID MODE locks it again.
+- [ ] Holding the MICAMERA title for 3 s and entering the PIN shows parent mode, and PHONE SETTINGS opens Settings. RESUME KID MODE locks it again.
+- [ ] If wanted: YOUTUBE MUSIC: ON in parent mode adds a MUSIC button that opens it inside the lock, and Back returns to Micamera.
 - [ ] A wrong PIN shows WRONG PIN, and 5 wrong tries lock the prompt for 30 s.
 - [ ] After a second reboot, it's still locked.
 
@@ -234,6 +236,17 @@ photos the kid sends don't carry GPS coordinates.
 them, before Android saved the change. Re-run `lockdown.sh` (it waits before finishing), then reboot. `verify.sh`
 reports apps that came back.
 
+**Holding the power button restarts the phone instead of turning it off.** Versions before the power menu was
+allowed hid it, so there was no *Power off* to tap and a long enough hold forced a hardware restart (seen on the
+ZTE; `adb -s SERIAL shell getprop sys.boot.reason` says `reboot,longkey`). Update Micamera, then hold power for
+about a second and let go when the menu appears.
+
+**MUSIC is missing, or parent mode says YouTube Music is disabled.** Older versions of the default blocklist
+disabled it. With the human's OK: `adb -s SERIAL shell pm enable --user 0 com.google.android.apps.youtube.music`,
+and remove it from `state/SERIAL/disable-list.txt` so a re-run of `lockdown.sh` doesn't disable it again.
+Signing in needs a Google account, which the human adds from PHONE SETTINGS in parent mode, after setup is
+finished. `lockdown.sh` needs an account-free phone, so remove the account before re-running it.
+
 **Parent exit opens nothing.** Make sure you're on the Micamera home screen (Back from the camera), hold
 the title for a full 3 s, then enter the PIN.
 
@@ -268,7 +281,7 @@ with `adb -s SERIAL shell pm list packages -d` and re-enable the ones the human 
   Make sure it can't open a browser, store, or settings.
 - **Change the camera app:** `CAMERA_PACKAGE` in `config.sh`.
 - **Disable more apps:** `EXTRA_DISABLE_PACKAGES`, then `build-disable-list.sh` and `lockdown.sh` again.
-- **Idle time before the camera reopens:** `AUTO_CAMERA_SECONDS`.
+- **Open the camera automatically** when the home screen is idle, and at boot: `AUTO_CAMERA_SECONDS` (0 = never).
 - **Kiosk policies** (what's blocked, user restrictions, pre-granted permissions): `HomeActivity.applyPolicies()`.
 - **Filters and adjustments:** `EditorActivity.filterMatrix()` and `buildAdjustPanel()`.
 - **Video speeds:** `SPEEDS` in `ViewerActivity`.

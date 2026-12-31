@@ -2,6 +2,7 @@ package com.saucierconsulting.micamera;
 
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -322,21 +323,26 @@ public class ViewerActivity extends Activity {
     @Override protected void onPause() { super.onPause(); if (vv.isPlaying()) { vv.pause(); setPlayingUi(false); } }
     @Override protected void onDestroy() { super.onDestroy(); h.removeCallbacksAndMessages(null); vv.stopPlayback(); }
 
-    private void loadList() {
-        query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, false);
-        query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true);
+    private void loadList() { items.addAll(loadItems(getContentResolver())); }
+
+    /** Every photo and video, newest first. Shared with GalleryActivity. */
+    static List<Item> loadItems(ContentResolver cr) {
+        List<Item> items = new ArrayList<Item>();
+        query(cr, items, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, false);
+        query(cr, items, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true);
         Collections.sort(items, new Comparator<Item>() {
             public int compare(Item a, Item b) {
                 if (a.date != b.date) return a.date > b.date ? -1 : 1;
                 return a.id > b.id ? -1 : (a.id < b.id ? 1 : 0);
             }
         });
+        return items;
     }
 
-    private void query(Uri base, boolean video) {
+    private static void query(ContentResolver cr, List<Item> items, Uri base, boolean video) {
         Cursor c = null;
         try {
-            c = getContentResolver().query(base, new String[]{MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATE_ADDED},
+            c = cr.query(base, new String[]{MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATE_ADDED},
                     null, null, null);
             while (c != null && c.moveToNext()) {
                 long id = c.getLong(0);
